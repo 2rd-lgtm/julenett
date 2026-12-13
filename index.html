@@ -47,13 +47,14 @@ button{font:inherit;cursor:pointer;color:inherit}
 #log .bb{font-size:.5em;color:#3f9;word-break:break-all;opacity:.85}#log .nw{color:#fff;text-shadow:0 0 10px #fff,0 0 24px #2f8}
 #log.wipe{animation:wipe .45s forwards}@keyframes wipe{40%{opacity:.5;transform:skewX(-8deg);filter:brightness(2.2)}100%{opacity:0;transform:translateY(-24px)}}
 #log:empty::before{content:'█';animation:blink 1s steps(1) infinite}
+#log .tcur{display:inline-block;width:.5em;height:.95em;margin-left:2px;background:#6bff95;box-shadow:0 0 8px #2f8;vertical-align:-.12em}
 #log .hi{color:#d4ffe0}#log .err{color:#ff6b6b;text-shadow:0 0 8px #f44}#log .dim{opacity:.55}#log .ok{color:#fff}
 .prompt{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:center;padding:12px 24px;border-top:1px solid #1f63;background:#020a05dd}
 .prompt input{flex:1;background:transparent;border:0;color:inherit;font:inherit;font-size:24px;outline:none;caret-color:#6bff95;text-transform:uppercase;text-shadow:inherit}
 .big{display:block;font-size:clamp(44px,11vw,92px);line-height:1;letter-spacing:.06em;color:#fff;text-shadow:0 0 14px #6bff95,0 0 44px #2f8;margin:14px 0;overflow-wrap:anywhere}
 .thead{position:absolute;top:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px 0 22px;border-bottom:1px solid #1f63;background:#020a05dd;z-index:2;font-size:20px}
-.thead span{opacity:.7}
-.cheat{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #ffd36b;background:#2a2000;color:#ffd36b;font:20px VT323,monospace;text-shadow:0 0 6px #fa0}
+.thead span{opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cheat{flex:none;white-space:nowrap;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #ffd36b;background:#2a2000;color:#ffd36b;font:20px VT323,monospace;text-shadow:0 0 6px #fa0}
 .cheat:active{background:#ffd36b;color:#2a2000}
 #log{top:52px!important}
 #log .warn{color:#ffd36b;text-shadow:0 0 8px #fa0}
@@ -161,7 +162,8 @@ const LV={
  ]}
 };
 const ALIAS={ti:'10',tiogtyve:'',jul:'',nissen:'nisse',juletre:'gran',grantre:'gran',kaker:'kake'};
-const say=(t,c='',sp=16)=>{tq=tq.then(()=>new Promise(r=>{const d=document.createElement('div');if(c)d.className=c;log.appendChild(d);if(fast||!t){d.textContent=t||' ';log.scrollTop=log.scrollHeight;return r()}let i=0;const tick=()=>{d.textContent=t.slice(0,++i);log.scrollTop=log.scrollHeight;fast?(d.textContent=t,r()):i<t.length?setTimeout(tick,sp):setTimeout(r,90)};tick()}));return tq};
+const tcur=document.createElement('span');tcur.className='tcur';
+const say=(t,c='',sp=16)=>{tq=tq.then(()=>new Promise(r=>{const d=document.createElement('div');if(c)d.className=c;log.appendChild(d);if(fast||!t||!sp){d.textContent=t||' ';log.scrollTop=log.scrollHeight;return r()}let i=0;const end=()=>{d.textContent=t;tcur.remove();log.scrollTop=log.scrollHeight;r()};const tick=()=>{if(fast)return end();d.textContent=t.slice(0,++i);d.appendChild(tcur);log.scrollTop=log.scrollHeight;if(i<t.length)setTimeout(tick,/[.,:?]/.test(t[i-1])?sp*6:sp*(.6+Math.random()*.9));else setTimeout(end,120)};tick()}));return tq};
 const wait=ms=>{tq=tq.then(()=>new Promise(r=>setTimeout(r,fast?0:ms)));return tq};
 const clearLog=()=>{tq=tq.then(()=>new Promise(r=>{if(fast||!log.children.length){log.innerHTML='';return r()}log.classList.add('wipe');setTimeout(()=>{log.innerHTML='';log.classList.remove('wipe');r()},450)}));return tq};
 const bar=label=>{tq=tq.then(()=>new Promise(r=>{const d=document.createElement('div');d.className='hi';log.appendChild(d);const n=14;let p=0;const show=()=>{const k=Math.round(p/100*n);d.textContent=label+' ['+'█'.repeat(k)+'░'.repeat(n-k)+'] '+p+'%'};const tick=()=>{if(fast)p=100;show();if(p<100){p=Math.min(100,p+1+(Math.random()*8|0));setTimeout(tick,55)}else setTimeout(r,250)};tick()}));return tq};
@@ -176,14 +178,14 @@ const settle=()=>tq.then(()=>{busy=false;fast=false;if(!done)tin.focus()});
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(SALT+s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 function choice(opts){tq=tq.then(()=>{const d=document.createElement('div');d.className='choice';d.innerHTML=opts.map((o,i)=>`<button type="button" class="${o.c||''}" data-i="${i}">${o.t}<small>${o.s}</small></button>`).join('');log.appendChild(d);log.scrollTop=log.scrollHeight;d.onclick=e=>{const b=e.target.closest('button');if(!b)return;d.querySelectorAll('button').forEach(x=>x.disabled=true);opts[+b.dataset.i].f()}});return tq}
-function ask(){busy=true;hi=0;const st=LV[lvl].steps[ti];wait(ti?1100:700);clearLog();wait(300);say('INNKOMMENDE OPPGAVE ...','dim',22);bar('MOTTAR');say('');st.q.forEach((l,i)=>dsay(l,i===0?'hi':''));if(!ti){say('');say('Skriv svaret nederst og send. HINT gir hjelp – trykk flere ganger for mer. Trykk på skjermen for å hoppe over animasjoner.','dim')}settle()}
+function ask(){busy=true;hi=0;const st=LV[lvl].steps[ti];wait(ti?1100:700);clearLog();wait(300);say('INNKOMMENDE OPPGAVE ...','dim',22);bar('MOTTAR');say('');st.q.forEach((l,i)=>say(l,i===0?'hi':'',34));if(!ti){say('');say('Skriv svaret nederst og send. HINT gir hjelp – trykk flere ganger for mer. Trykk på skjermen for å hoppe over animasjoner.','dim')}settle()}
 function bootT(){if(booted){tin.focus();return}booted=true;busy=true;
  say('JULENETT OS v24.12','hi',30);say('Kobler til Nordpolen ...','dim');wait(400);say('[OK] Sikker forbindelse etablert');wait(200);
  say('');say('Velkommen, agent. Et kodeord er kryptert bak flere sikkerhetslag. Knekk dem, og send kodeordet til Onkel Tord eller Tante Linn.');
  say('');say('VIKTIG: Står du fast, er det HELT LOV å trykke «Står du fast?» øverst. Da får du kodeordet direkte, og gaven er like sikret.','warn');
  say('');say('Velg nivå:','hi');
  choice([{t:'1 · SNILL',s:'4 oppgaver, mye hjelp underveis',f:()=>chooseLvl('snill')},{t:'2 · KREVENDE',s:'5 oppgaver, Google er din venn',f:()=>chooseLvl('krevende')}]);settle()}
-function chooseLvl(l){if(lvl||done)return;lvl=l;$('#tlvl').textContent='JULENETT OS // NIVÅ: '+LV[l].name;busy=true;say('> NIVÅ '+LV[l].name,'dim',0);ask()}
+function chooseLvl(l){if(lvl||done)return;lvl=l;$('#tlvl').textContent='NIVÅ: '+LV[l].name;busy=true;say('> NIVÅ '+LV[l].name,'dim',0);ask()}
 const vv=window.visualViewport;
 function fitVV(){if(!vv)return;$('#crt').style.setProperty('--vh',vv.height+'px');if(innerWidth<=700)scrollTo(0,0);log.scrollTop=log.scrollHeight}
 if(vv){vv.addEventListener('resize',fitVV);fitVV()}
