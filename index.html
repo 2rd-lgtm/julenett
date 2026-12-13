@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<title>JULENETT OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--night:#0b1026;--ice:#eaf4ff;--red:#ff3d57}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:var(--night);color:var(--ice);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+canvas.fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#snow{z-index:0}#confetti{z-index:20}
+.view{display:none;position:relative;z-index:1;min-height:100vh}
+.view.on{display:block}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid #8fe3ff;outline-offset:3px}
+.back{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;z-index:15;background:#0009;color:#fff;border:1px solid #fff4;border-radius:99px;padding:10px 16px;min-height:44px;backdrop-filter:blur(6px);display:none}
+
+.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.gift{--c:#f4b63f;--r:#c8102e;position:relative;width:var(--w,120px);aspect-ratio:1;background:var(--c);border-radius:6px;box-shadow:inset 0 -12px 0 #0002}
+.gift::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:16%;transform:translateX(-50%);background:var(--r)}
+.lid{position:absolute;left:-7%;right:-7%;top:-16%;height:26%;background:var(--c);border-radius:6px;box-shadow:inset 0 -6px 0 #0002;transition:transform .8s cubic-bezier(.3,1.5,.5,1),opacity .8s}
+.lid::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:15%;transform:translateX(-50%);background:var(--r)}
+.lid i{position:absolute;bottom:88%;width:30%;height:70%;border:calc(var(--w,120px)*.06) solid var(--r);border-radius:50%}
+.lid i:first-child{right:50%;transform:rotate(-28deg);transform-origin:right bottom}
+.lid i:last-child{left:50%;transform:rotate(28deg);transform-origin:left bottom}
+.gift.open .lid{transform:translateY(-160%) rotate(-30deg);opacity:0}
+@media (prefers-reduced-motion:reduce){body *:not(#intro,#intro *,#crt,#crt *),*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="confetti" class="fx"></canvas>
+<section class="view on" id="terminal">
+<style>
+#terminal{background:#020a05}
+#terminal.on{display:grid;place-items:center;padding:68px 12px 20px}
+.crt{width:min(920px,100%);height:min(80vh,700px);background:radial-gradient(ellipse at center,#072611 0%,#020a05 85%);border-radius:20px;box-shadow:0 0 0 2px #1f6,0 0 70px #1f63 inset,0 0 90px #1f62;position:relative;overflow:hidden;font:22px/1.3 VT323,monospace;color:#6bff95;text-shadow:0 0 6px #2f8}
+.crt::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 2px,#0004 2px 4px);pointer-events:none;animation:flick 3s infinite}
+@keyframes flick{0%,100%{opacity:.85}50%{opacity:1}}
+#log{position:absolute;inset:0 0 58px;overflow-y:auto;padding:22px 24px;white-space:pre-wrap}
+#log .bb{font-size:.5em;color:#3f9;word-break:break-all;opacity:.85}#log .nw{color:#fff;text-shadow:0 0 10px #fff,0 0 24px #2f8}
+#log.wipe{animation:wipe .45s forwards}@keyframes wipe{40%{opacity:.5;transform:skewX(-8deg);filter:brightness(2.2)}100%{opacity:0;transform:translateY(-24px)}}
+#log:empty::before{content:'█';animation:blink 1s steps(1) infinite}
+#log .hi{color:#d4ffe0}#log .err{color:#ff6b6b;text-shadow:0 0 8px #f44}#log .dim{opacity:.55}#log .ok{color:#fff}
+.prompt{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:center;padding:12px 24px;border-top:1px solid #1f63;background:#020a05dd}
+.prompt input{flex:1;background:transparent;border:0;color:inherit;font:inherit;font-size:24px;outline:none;caret-color:#6bff95;text-transform:uppercase;text-shadow:inherit}
+.big{display:block;font-size:clamp(44px,11vw,92px);line-height:1;letter-spacing:.06em;color:#fff;text-shadow:0 0 14px #6bff95,0 0 44px #2f8;margin:14px 0;overflow-wrap:anywhere}
+.thead{position:absolute;top:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px 0 22px;border-bottom:1px solid #1f63;background:#020a05dd;z-index:2;font-size:20px}
+.thead span{opacity:.7}
+.cheat{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #ffd36b;background:#2a2000;color:#ffd36b;font:20px VT323,monospace;text-shadow:0 0 6px #fa0}
+.cheat:active{background:#ffd36b;color:#2a2000}
+#log{top:52px!important}
+#log .warn{color:#ffd36b;text-shadow:0 0 8px #fa0}
+.choice{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.choice button{min-height:56px;text-align:left;padding:8px 16px;border-radius:12px;border:1px solid #1f6a;background:#0c2a16;color:#6bff95;font:22px/1.15 VT323,monospace;text-shadow:inherit}
+.choice button small{display:block;font-size:18px;opacity:.7}
+.choice button.y{border-color:#ffd36b;color:#ffd36b;background:#2a2000}
+.choice button:disabled{opacity:.35}
+#intro{position:fixed;inset:0;z-index:14;background:#000;display:none;place-items:center;overflow:hidden;cursor:pointer}
+#intro.on{display:grid}
+#intro.out{opacity:0;transition:opacity .9s}
+#rain{position:absolute;inset:0;width:100%;height:100%;opacity:.4}
+.story{position:relative;max-width:min(900px,90vw);text-align:center;font:clamp(30px,7.5vw,58px)/1.15 VT323,monospace;color:#c8ffd8;text-shadow:0 0 10px #2f8,0 0 34px #1f65;padding:0 8px}
+.story.xl{font-size:clamp(70px,22vw,160px);color:#fff}
+.story .w{display:inline-block;white-space:nowrap}
+.story .c{display:inline-block;transition:transform var(--d) cubic-bezier(.55,0,1,.45) var(--dl),opacity var(--d) ease-in var(--dl),color .3s}
+.story .c.g{color:#fff;text-shadow:0 0 14px #fff,0 0 30px #2f8}
+.story.bin .w{white-space:normal}
+.story .c.b{display:inline;font-size:.42em;letter-spacing:.04em;color:#3f9;overflow-wrap:anywhere;word-break:break-all;opacity:.85}
+.story.fall .c{transform:translateY(var(--y)) rotate(var(--r));opacity:0;color:#0a5}
+.skip{position:absolute;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #1f6a;background:#020a05cc;color:#6bff95;font:20px VT323,monospace;z-index:2}
+.taphint{position:absolute;left:0;right:0;text-align:center;bottom:calc(84px + env(safe-area-inset-bottom));color:#3f9;opacity:.55;font:18px VT323,monospace}
+@media(max-width:700px){.story{font-size:clamp(28px,8.5vw,44px)}}
+.tbtn{flex:none;min-width:44px;min-height:44px;padding:0 14px;background:#0c2a16;border:1px solid #1f6a;border-radius:10px;color:#6bff95;font:22px VT323,monospace;text-shadow:inherit}
+.tbtn:active{background:#1f6;color:#020a05}
+.tbtn:disabled{opacity:.3}
+.endbtns{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 6px}
+.endbtns a,.endbtns button{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:12px;background:#6bff95;color:#020a05;text-decoration:none;font:24px VT323,monospace;border:0;text-shadow:none}
+.endbtns button{background:#0c2a16;color:#6bff95;border:1px solid #1f6a}
+@media(max-width:700px){
+ #terminal.on{padding:0;place-items:stretch}
+ .crt{width:100%;height:var(--vh,100dvh);border-radius:0;box-shadow:none;font-size:20px}
+ #log{padding:16px;bottom:68px}
+ .thead{padding-left:16px}.thead span{font-size:16px}
+ .prompt{padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:8px}
+ .prompt input{font-size:22px}
+}
+</style>
+<div class="crt" id="crt">
+  <div class="thead"><span id="tlvl">JULENETT OS</span><button type="button" class="cheat" id="tcheat">Står du fast?</button></div>
+  <div id="log" aria-live="polite"></div>
+  <form class="prompt" id="tform"><span>&gt;</span><input id="tin" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="send" placeholder="Skriv svaret …" aria-label="Skriv svaret ditt"><button type="button" class="tbtn" id="thint">HINT</button><button class="tbtn" aria-label="Send svar">↵</button></form>
+</div>
+<div id="intro" aria-label="Intro"><canvas id="rain"></canvas><div class="story" id="story" aria-live="polite"></div><span class="taphint">Trykk for neste</span><button type="button" class="skip" id="skip">Hopp over intro</button></div>
+</section>
+<script>
+{
+const $=s=>document.querySelector(s);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const norm=s=>s.toLowerCase().replace(/å/g,'a').replace(/ø/g,'o').replace(/æ/g,'ae').replace(/^(en|et|ei)\s+/,'').replace(/[^a-z0-9]/g,'');
+const shake=el=>{el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')};
+function sizeC(c){c.width=innerWidth*devicePixelRatio;c.height=innerHeight*devicePixelRatio}
+/* ---------- konfetti ---------- */
+const cc=$('#confetti'),cx=cc.getContext('2d');sizeC(cc);let bits=[],running=false;
+function confetti(){const cols=['#ff3d57','#f4b63f','#2de2b0','#8fe3ff','#fff','#8a5cff'];for(let i=0;i<220;i++)bits.push({x:cc.width/2,y:cc.height*.45,vx:(Math.random()-.5)*28,vy:-Math.random()*26-6,r:Math.random()*7+4,c:cols[i%6],a:Math.random()*6,va:(Math.random()-.5)*.4,life:220});if(!running){running=true;tickC()}}
+function tickC(){cx.clearRect(0,0,cc.width,cc.height);bits=bits.filter(b=>b.life-->0&&b.y<cc.height+40);for(const b of bits){b.vy+=.6;b.vx*=.985;b.x+=b.vx;b.y+=b.vy;b.a+=b.va;cx.save();cx.translate(b.x,b.y);cx.rotate(b.a);cx.fillStyle=b.c;cx.fillRect(-b.r,-b.r/2,b.r*2,b.r);cx.restore()}if(bits.length)requestAnimationFrame(tickC);else running=false}
+addEventListener('resize',()=>sizeC(cc));
+/* ---------- A: intro (Matrix) ---------- */
+const STORY=['Nordpolen. Julaften.','Årets gaver er låst inne i julenissens hvelv.','Kryptering. Brannmurer. Hemmelige koder.','Ingen har noen gang klart å bryte seg inn.','Men i kveld har Onkel Tord og Tante Linn rekruttert en ny agent.','Deg.','Finn kodeordet. Lykke til, agent.'];
+const GL='01';
+const toBits=c=>c.charCodeAt(0).toString(2).padStart(8,'0').slice(-8);
+const intro=$('#intro'),story=$('#story'),rain=$('#rain'),rx=rain.getContext('2d');let introOn=false,introDone=false,skipped=false,nextR=null,drops=[];
+const rg=()=>GL[Math.random()*GL.length|0];
+function rainInit(){rain.width=innerWidth;rain.height=innerHeight;drops=Array.from({length:Math.ceil(innerWidth/18)},()=>Math.random()*-60)}
+function rainTick(){if(!introOn)return;rx.fillStyle='rgba(0,0,0,.09)';rx.fillRect(0,0,rain.width,rain.height);rx.font='20px VT323, monospace';
+ drops.forEach((y,i)=>{rx.fillStyle=Math.random()<.04?'#d8ffe4':'#1f6';rx.fillText(rg(),i*18,y*18);drops[i]=y*18>rain.height&&Math.random()>.97?0:y+.55});requestAnimationFrame(rainTick)}
+const nap=ms=>new Promise(r=>{nextR=r;setTimeout(r,ms)});
+function render(t){story.className='story bin'+(t==='Deg.'?' xl':'');story.innerHTML=t.split(' ').map(w=>'<span class="w">'+[...w].map(c=>`<span class="c b" data-c="${c}">${toBits(c)}</span>`).join('')+'</span>').join('<span class="sp"> </span>');return [...story.querySelectorAll('.c')]}
+async function decode(cs){await nap(1300);
+ for(let i=0;i<cs.length&&!skipped;i++){const c=cs[i];c.classList.remove('b');c.classList.add('g');c.textContent=c.dataset.c;
+  cs.slice(i+1).forEach(x=>{if(Math.random()<.25){const t=[...x.textContent];const k=Math.random()*t.length|0;t[k]=t[k]==='0'?'1':'0';x.textContent=t.join('')}});
+  setTimeout(()=>c.classList.remove('g'),260);await new Promise(r=>setTimeout(r,75))}
+ cs.forEach(c=>{c.textContent=c.dataset.c;c.classList.remove('b','g')});story.classList.remove('bin');await new Promise(r=>setTimeout(r,60))}
+function fall(cs){cs.forEach(c=>{c.style.setProperty('--y',(innerHeight*(.6+Math.random()*.6))+'px');c.style.setProperty('--r',((Math.random()-.5)*60)+'deg');c.style.setProperty('--d',(1+Math.random()*.9)+'s');c.style.setProperty('--dl',(Math.random()*.5)+'s')});story.classList.add('fall')}
+async function playIntro(){introOn=true;skipped=false;intro.classList.remove('out');intro.classList.add('on');rainInit();rx.fillStyle='#000';rx.fillRect(0,0,rain.width,rain.height);rainTick();
+ for(const t of STORY){if(skipped)break;const cs=render(t);await decode(cs);if(skipped)break;await nap(t==='Deg.'?1500:1000+t.length*22);if(skipped)break;fall(cs);await nap(1000)}
+ if(introOn)endIntro()}
+function endIntro(){if(!introOn)return;introOn=false;introDone=true;intro.classList.add('out');setTimeout(()=>{intro.classList.remove('on','out');story.innerHTML=''},900);setTimeout(bootT,1800)}
+function abortIntro(){if(!introOn)return;skipped=true;introOn=false;nextR&&nextR();intro.classList.remove('on','out');story.innerHTML=''}
+intro.addEventListener('click',e=>{if(e.target.closest('#skip'))return;nextR&&nextR()});
+$('#skip').onclick=()=>{skipped=true;nextR&&nextR();endIntro()};
+addEventListener('keydown',e=>{if(introOn&&(e.key===' '||e.key==='Enter')){e.preventDefault();nextR&&nextR()}});
+function startTerminal(){if(introDone)bootT();else if(!introOn)playIntro()}
+
+/* ---------- A: terminal ---------- */
+const log=$('#log'),tin=$('#tin');let tq=Promise.resolve(),booted=false,ti=0,busy=false,fast=false,queued=false,lvl=null,done=false,hi=0;const solved=[];
+const SALT='julegaten-2026:',CHEAT='GOD JUL',HV={"snill": {"a": ["9a54f85cb3a8e47368a0a8d05e8ad0eef9ea3ed77f041316b5fb7c235b32f773", "2548bd1c7551d54acf5d3e468212d36afe4ced6efd5102e98943a23a6a30a57a", "5b05b86e8c64d05c2331983a185a67640009a4af1b7cb406c37779acbaa93b7e", "540e9de6e41c16f1c5cf8a878974f9bf8f649df083bee460b9d8749962980b6a"], "v": "cb2c821a2dbeaa"}, "krevende": {"a": ["9a54f85cb3a8e47368a0a8d05e8ad0eef9ea3ed77f041316b5fb7c235b32f773", "5b05b86e8c64d05c2331983a185a67640009a4af1b7cb406c37779acbaa93b7e", "2f931938a575d650e45931eda58e12d3fbd8faded84d3be1c205ce1595160d2e", "540e9de6e41c16f1c5cf8a878974f9bf8f649df083bee460b9d8749962980b6a", "5b5a138cf28fe5dbcf741f1bfeab473644597e12d7fd984a103f918956720b6d"], "v": "22870f4f55bfcd"}};
+const LV={
+ snill:{name:'SNILL',steps:[
+  {q:['OPPGAVE 1/4 — KRYPTERT MELDING','Nissens server sendte dette ordet:','  KVMFLWFME','Hver bokstav er flyttet ETT hakk frem i alfabetet. Flytt dem tilbake.'],h:['K blir J, V blir U ...','Første ord: JUL...']},
+  {q:['OPPGAVE 2/4 — BINÆR PAKKELISTE','Antall gaver under treet, skrevet binært:','  1010','Plassene er verdt 8, 4, 2 og 1. Legg sammen der det står 1.'],h:['1×8 + 0×4 + 1×2 + 0×1','Svaret er et tall mellom 9 og 11.']},
+  {q:['OPPGAVE 3/4 — SPEILVENDT BRUKERNAVN','Noen har lagret brukernavnet baklengs:','  ESSIN','Hvem er det?'],h:['Les det fra høyre mot venstre.','Han har rød lue og skjegg.']},
+  {q:['OPPGAVE 4/4 — SIGNAL FRA SLEDEN','Sleden blinker i morsekode:','  -.-   .-   -.-   .','Kodebok:  A .-   E .   K -.-   N -.   S ...   T -'],h:['Slå opp hvert tegn i kodeboken.','Noe du spiser til kaffen.']}
+ ]},
+ krevende:{name:'KREVENDE',steps:[
+  {q:['OPPGAVE 1/5 — AVLYTTET SIGNAL','Vi fanget opp denne strengen fra Nordpolen:','  SlVMRUtWRUxE','Den er ikke kryptert, bare kodet. Hva står det?'],h:['Formatet brukes til å sende binærdata som tekst, f.eks. i e-post og JWT-tokens.','Det heter base64. Det finnes dekodere på nett.']},
+  {q:['OPPGAVE 2/5 — RÅDATA FRA MINNET','Et brukernavn ligger lagret slik:','  01001110 01001001','  01010011 01010011','  01000101','Hvilket ord er dette?'],h:['Hver gruppe på 8 bits er ett tegn.','Gjør om hvert byte til et tall og slå opp i en ASCII-tabell. 65 = A.']},
+  {q:['OPPGAVE 3/5 — KRYPTERT SPØRSMÅL','Brannmuren stiller deg et spørsmål, men det er kryptert:','  Uin re qra fgbefgr cynargra v fbyflfgrzrg?','Dekrypter spørsmålet og svar på det.'],h:['Hver bokstav er forskjøvet like mange plasser i alfabetet.','Det er ROT13: A↔N, B↔O, C↔P ...']},
+  {q:['OPPGAVE 4/5 — SIGNAL FRA SLEDEN','Sleden blinker med lysene sine i dette mønsteret:','  -.-   .-   -.-   .','Hva prøver den å si?'],h:['Kort og lang. Brukt av telegrafister og skip i over 100 år.','Morsekode. Prikk = kort, strek = lang.']},
+  {q:['OPPGAVE 5/5 — SISTE LÅS','Nissens hovedpassord er lagret i hex:','  47 52 41 4E','Hva er passordet? (Hint: det står i stua di nå.)'],h:['Hex er base 16. 41 hex = 65 desimal.','Hex til ASCII – det finnes omformere på nett.']}
+ ]}
+};
+const ALIAS={ti:'10',tiogtyve:'',jul:'',nissen:'nisse',juletre:'gran',grantre:'gran',kaker:'kake'};
+const say=(t,c='',sp=16)=>{tq=tq.then(()=>new Promise(r=>{const d=document.createElement('div');if(c)d.className=c;log.appendChild(d);if(fast||!t){d.textContent=t||' ';log.scrollTop=log.scrollHeight;return r()}let i=0;const tick=()=>{d.textContent=t.slice(0,++i);log.scrollTop=log.scrollHeight;fast?(d.textContent=t,r()):i<t.length?setTimeout(tick,sp):setTimeout(r,90)};tick()}));return tq};
+const wait=ms=>{tq=tq.then(()=>new Promise(r=>setTimeout(r,fast?0:ms)));return tq};
+const clearLog=()=>{tq=tq.then(()=>new Promise(r=>{if(fast||!log.children.length){log.innerHTML='';return r()}log.classList.add('wipe');setTimeout(()=>{log.innerHTML='';log.classList.remove('wipe');r()},450)}));return tq};
+const bar=label=>{tq=tq.then(()=>new Promise(r=>{const d=document.createElement('div');d.className='hi';log.appendChild(d);const n=14;let p=0;const show=()=>{const k=Math.round(p/100*n);d.textContent=label+' ['+'█'.repeat(k)+'░'.repeat(n-k)+'] '+p+'%'};const tick=()=>{if(fast)p=100;show();if(p<100){p=Math.min(100,p+1+(Math.random()*8|0));setTimeout(tick,55)}else setTimeout(r,250)};tick()}));return tq};
+const dsay=(t,c='')=>{tq=tq.then(()=>new Promise(r=>{const d=document.createElement('div');if(c)d.className=c;log.appendChild(d);if(!t){d.textContent=' ';return r()}
+ const sp=[...t].map(x=>{const e=document.createElement('span');e.dataset.c=x;if(x===' ')e.textContent=' ';else{e.className='bb';e.textContent=toBits(x)}d.appendChild(e);return e});log.scrollTop=log.scrollHeight;
+ const all=()=>{sp.forEach(e=>{e.textContent=e.dataset.c;e.className=''});log.scrollTop=log.scrollHeight;r()};if(fast)return all();
+ let i=0;const step=()=>{if(fast)return all();while(i<sp.length&&sp[i].dataset.c===' ')i++;if(i>=sp.length){log.scrollTop=log.scrollHeight;return setTimeout(r,200)}
+  const e=sp[i];e.textContent=e.dataset.c;e.className='nw';setTimeout(()=>{if(e.className==='nw')e.className=''},240);
+  for(let j=i+1;j<sp.length;j++)if(sp[j].className==='bb'&&Math.random()<.12){const a=[...sp[j].textContent],k=Math.random()*8|0;a[k]=a[k]==='0'?'1':'0';sp[j].textContent=a.join('')}
+  log.scrollTop=log.scrollHeight;i++;setTimeout(step,24)};setTimeout(step,350)}));return tq};
+const settle=()=>tq.then(()=>{busy=false;fast=false;if(!done)tin.focus()});
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(SALT+s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+function choice(opts){tq=tq.then(()=>{const d=document.createElement('div');d.className='choice';d.innerHTML=opts.map((o,i)=>`<button type="button" class="${o.c||''}" data-i="${i}">${o.t}<small>${o.s}</small></button>`).join('');log.appendChild(d);log.scrollTop=log.scrollHeight;d.onclick=e=>{const b=e.target.closest('button');if(!b)return;d.querySelectorAll('button').forEach(x=>x.disabled=true);opts[+b.dataset.i].f()}});return tq}
+function ask(){busy=true;hi=0;const st=LV[lvl].steps[ti];wait(ti?1100:700);clearLog();wait(300);say('INNKOMMENDE OPPGAVE ...','dim',22);bar('MOTTAR');say('');st.q.forEach((l,i)=>dsay(l,i===0?'hi':''));if(!ti){say('');say('Skriv svaret nederst og send. HINT gir hjelp – trykk flere ganger for mer. Trykk på skjermen for å hoppe over animasjoner.','dim')}settle()}
+function bootT(){if(booted){tin.focus();return}booted=true;busy=true;
+ say('JULENETT OS v24.12','hi',30);say('Kobler til Nordpolen ...','dim');wait(400);say('[OK] Sikker forbindelse etablert');wait(200);
+ say('');say('Velkommen, agent. Et kodeord er kryptert bak flere sikkerhetslag. Knekk dem, og send kodeordet til Onkel Tord eller Tante Linn.');
+ say('');say('VIKTIG: Står du fast, er det HELT LOV å trykke «Står du fast?» øverst. Da får du kodeordet direkte, og gaven er like sikret.','warn');
+ say('');say('Velg nivå:','hi');
+ choice([{t:'1 · SNILL',s:'4 oppgaver, mye hjelp underveis',f:()=>chooseLvl('snill')},{t:'2 · KREVENDE',s:'5 oppgaver, Google er din venn',f:()=>chooseLvl('krevende')}]);settle()}
+function chooseLvl(l){if(lvl||done)return;lvl=l;$('#tlvl').textContent='JULENETT OS // NIVÅ: '+LV[l].name;busy=true;say('> NIVÅ '+LV[l].name,'dim',0);ask()}
+const vv=window.visualViewport;
+function fitVV(){if(!vv)return;$('#crt').style.setProperty('--vh',vv.height+'px');if(innerWidth<=700)scrollTo(0,0);log.scrollTop=log.scrollHeight}
+if(vv){vv.addEventListener('resize',fitVV);fitVV()}
+$('#crt').addEventListener('click',e=>{if(busy&&!e.target.closest('button,a'))fast=true;if(!e.target.closest('a,button')&&!tin.disabled)tin.focus()});
+function giveHint(){const h=LV[lvl].steps[ti].h,k=Math.min(hi,h.length-1);say('> HINT','dim',0);say('HINT '+(k+1)+'/'+h.length+': '+h[k],'hi');if(hi>=h.length-1)say('Fortsatt fast? Juksekoden er lov – trykk «Står du fast?» øverst.','warn');hi++}
+$('#thint').onclick=()=>{if(busy||!lvl||done)return;giveHint()};
+$('#tform').onsubmit=async e=>{e.preventDefault();const v=tin.value.trim();if(busy){fast=true;if(!queued&&v){queued=true;tq.then(()=>{queued=false;$('#tform').requestSubmit()})}return}if(!v||done)return;tin.value='';
+ let n=norm(v);if(!lvl){if(n==='1'||n==='snill')return chooseLvl('snill');if(n==='2'||n==='krevende')return chooseLvl('krevende');say('> '+v.toUpperCase(),'dim',0);say('Velg 1 eller 2.','err');return}
+ say('> '+v.toUpperCase(),'dim',0);if(n==='hint')return giveHint();if(n==='juks'||n==='snarvei'||n==='juksekode')return cheat();
+ if(ALIAS[n]!==undefined&&ALIAS[n])n=ALIAS[n];
+ if((await sha(n))===HV[lvl].a[ti]){buzz(40);solved.push(n);say('[OK] Sikkerhetslag '+(ti+1)+' knekt.','ok');ti++;ti<LV[lvl].steps.length?ask():finishT()}
+ else{buzz([80,60,80]);say('TILGANG NEKTET. Prøv igjen.','err');shake($('#crt'))}};
+$('#tcheat').onclick=()=>{if(!done){fast=true;cheat()}};
+function cheat(){if(done)return;tq.then(()=>{busy=true;fast=false;say('');say('JUKSEMODUS','warn',30);say('Juksekoden tar deg rett til kodeordet. Det er helt lov!');
+ choice([{t:'Gi meg kodeordet',s:'Gaven er sikret uansett',c:'y',f:()=>{done=true;busy=true;say('> JUKSEKODE','dim',0);clearLog();wait(300);say('SNARVEI AKTIVERT. HENTER KODEORDET ...','hi',40);bar('DEKRYPTERER');reveal(CHEAT,'TILGANG INNVILGET','Send kodeordet på melding til Onkel Tord eller Tante Linn på julekvelden.')}},
+         {t:'Nei, jeg prøver litt til',s:'Tilbake til oppgaven',f:()=>{say('Bra innstilling, agent. Fortsett.','ok');if(!lvl){say('Velg nivå: skriv 1 eller 2.','hi')}settle()}}]);settle()})}
+async function finishT(){busy=true;done=true;const k=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(SALT+lvl+':'+solved.join('|'))));
+ const w=HV[lvl].v.match(/../g).map((h,i)=>String.fromCharCode(parseInt(h,16)^k[i])).join('');
+ wait(1100);clearLog();wait(300);say('DEKRYPTERER HOVEDNØKKEL MED SVARENE DINE ...','hi',40);bar('DEKRYPTERER');reveal(w,'TILGANG INNVILGET','Send kodeordet på melding til Onkel Tord eller Tante Linn på julekvelden.')}
+function reveal(w,title,msg){
+ tq=tq.then(()=>new Promise(r=>{const el=document.createElement('span');el.className='big';log.appendChild(el);const ch='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%';let f=0;const n=reduce?0:w.length*8;const run=()=>{el.textContent=[...w].map((c,i)=>f/8>i?c:ch[Math.random()*ch.length|0]).join('');log.scrollTop=log.scrollHeight;f++<n?setTimeout(run,40):(el.textContent=w,r())};run()}));
+ say(title,'ok',40);tq.then(confetti);say('');say(msg,'hi');tq.then(()=>{tin.disabled=true;tin.placeholder='Oppdrag fullført';$('#thint').disabled=true;$('#tcheat').disabled=true;tin.blur();buzz([60,40,60,40,200]);
+  const d=document.createElement('div');d.className='endbtns';
+  d.innerHTML='<button type="button">Kopier kodeordet</button>';
+  log.appendChild(d);log.scrollTop=log.scrollHeight;
+  d.querySelector('button').onclick=async ev=>{try{await navigator.clipboard.writeText(w);ev.target.textContent='Kopiert!'}catch(e){ev.target.textContent=w}}})}
+
+startTerminal();
+}
+</script>
+</body>
+</html>
