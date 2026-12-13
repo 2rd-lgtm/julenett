@@ -70,6 +70,9 @@ button{font:inherit;cursor:pointer;color:inherit}
 .story.xl{font-size:clamp(70px,22vw,160px);color:#fff}
 .story .w{display:inline-block;white-space:nowrap}
 .story .c{display:inline-block;transition:transform var(--d) cubic-bezier(.55,0,1,.45) var(--dl),opacity var(--d) ease-in var(--dl),color .3s}
+.story .c.h{visibility:hidden}
+.story .cur{display:inline-block;width:.5em;height:.9em;margin-left:.05em;background:#c8ffd8;box-shadow:0 0 12px #2f8;vertical-align:-.08em;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
 .story .c.g{color:#fff;text-shadow:0 0 14px #fff,0 0 30px #2f8}
 .story.bin .w{white-space:normal}
 .story .c.b{display:inline;font-size:.42em;letter-spacing:.04em;color:#3f9;overflow-wrap:anywhere;word-break:break-all;opacity:.85}
@@ -117,19 +120,20 @@ const GL='01';
 const toBits=c=>c.charCodeAt(0).toString(2).padStart(8,'0').slice(-8);
 const intro=$('#intro'),story=$('#story'),rain=$('#rain'),rx=rain.getContext('2d');let introOn=false,introDone=false,skipped=false,nextR=null,drops=[];
 const rg=()=>GL[Math.random()*GL.length|0];
-function rainInit(){rain.width=innerWidth;rain.height=innerHeight;drops=Array.from({length:Math.ceil(innerWidth/18)},()=>Math.random()*-60)}
-function rainTick(){if(!introOn)return;rx.fillStyle='rgba(0,0,0,.09)';rx.fillRect(0,0,rain.width,rain.height);rx.font='20px VT323, monospace';
- drops.forEach((y,i)=>{rx.fillStyle=Math.random()<.04?'#d8ffe4':'#1f6';rx.fillText(rg(),i*18,y*18);drops[i]=y*18>rain.height&&Math.random()>.97?0:y+.55});requestAnimationFrame(rainTick)}
+function rainInit(){rain.width=innerWidth;rain.height=innerHeight;drops=Array.from({length:Math.ceil(innerWidth/20)},()=>Math.floor(Math.random()*-40))}
+let rainT=0;
+function rainTick(ts=0){if(!introOn)return;requestAnimationFrame(rainTick);if(ts-rainT<60)return;rainT=ts;
+ rx.fillStyle='rgba(0,0,0,.1)';rx.fillRect(0,0,rain.width,rain.height);rx.font='18px VT323, monospace';
+ drops.forEach((y,i)=>{if(y>=0){rx.fillStyle=Math.random()<.05?'#d8ffe4':'#1f6';rx.fillText(rg(),i*20,y*22)}drops[i]=y*22>rain.height&&Math.random()>.97?Math.floor(Math.random()*-10):y+1})}
 const nap=ms=>new Promise(r=>{nextR=r;setTimeout(r,ms)});
-function render(t){story.className='story bin'+(t==='Deg.'?' xl':'');story.innerHTML=t.split(' ').map(w=>'<span class="w">'+[...w].map(c=>`<span class="c b" data-c="${c}">${toBits(c)}</span>`).join('')+'</span>').join('<span class="sp"> </span>');return [...story.querySelectorAll('.c')]}
-async function decode(cs){await nap(1300);
- for(let i=0;i<cs.length&&!skipped;i++){const c=cs[i];c.classList.remove('b');c.classList.add('g');c.textContent=c.dataset.c;
-  cs.slice(i+1).forEach(x=>{if(Math.random()<.25){const t=[...x.textContent];const k=Math.random()*t.length|0;t[k]=t[k]==='0'?'1':'0';x.textContent=t.join('')}});
-  setTimeout(()=>c.classList.remove('g'),260);await new Promise(r=>setTimeout(r,75))}
- cs.forEach(c=>{c.textContent=c.dataset.c;c.classList.remove('b','g')});story.classList.remove('bin');await new Promise(r=>setTimeout(r,60))}
-function fall(cs){cs.forEach(c=>{c.style.setProperty('--y',(innerHeight*(.6+Math.random()*.6))+'px');c.style.setProperty('--r',((Math.random()-.5)*60)+'deg');c.style.setProperty('--d',(1+Math.random()*.9)+'s');c.style.setProperty('--dl',(Math.random()*.5)+'s')});story.classList.add('fall')}
+const cur=document.createElement('span');cur.className='cur';
+function render(t){story.className='story'+(t==='Deg.'?' xl':'');story.innerHTML=t.split(' ').map(w=>'<span class="w">'+[...w].map(c=>`<span class="c h">${c}</span>`).join('')+'</span>').join('<span class="sp"> </span>');const cs=[...story.querySelectorAll('.c')];cs[0].before(cur);return cs}
+async function decode(cs){await nap(500);
+ for(const c of cs){if(skipped)break;c.classList.remove('h');c.after(cur);await new Promise(r=>setTimeout(r,/[.,:]/.test(c.textContent)?320:65+Math.random()*45))}
+ cs.forEach(c=>c.classList.remove('h'))}
+function fall(cs){cur.remove();cs.forEach(c=>{c.style.setProperty('--y',(innerHeight*(.6+Math.random()*.6))+'px');c.style.setProperty('--r',((Math.random()-.5)*60)+'deg');c.style.setProperty('--d',(1+Math.random()*.9)+'s');c.style.setProperty('--dl',(Math.random()*.5)+'s')});story.classList.add('fall')}
 async function playIntro(){introOn=true;skipped=false;intro.classList.remove('out');intro.classList.add('on');rainInit();rx.fillStyle='#000';rx.fillRect(0,0,rain.width,rain.height);rainTick();
- for(const t of STORY){if(skipped)break;const cs=render(t);await decode(cs);if(skipped)break;await nap(t==='Deg.'?1500:1000+t.length*22);if(skipped)break;fall(cs);await nap(1000)}
+ for(const t of STORY){if(skipped)break;const cs=render(t);await decode(cs);if(skipped)break;await nap(t==='Deg.'?1600:1100+t.length*12);if(skipped)break;fall(cs);await nap(1000)}
  if(introOn)endIntro()}
 function endIntro(){if(!introOn)return;introOn=false;introDone=true;intro.classList.add('out');setTimeout(()=>{intro.classList.remove('on','out');story.innerHTML=''},900);setTimeout(bootT,1800)}
 function abortIntro(){if(!introOn)return;skipped=true;introOn=false;nextR&&nextR();intro.classList.remove('on','out');story.innerHTML=''}
